@@ -40,19 +40,16 @@ def decodeHtmlDoc(url)->str:
     
 def biggestNum2DList(table, coord="x")->int:
     largest=table[0][0]
-    i=0
     match coord:
         case "x":
             for row in table:
-                if row[0]>largest and i%3==0 :
+                if row[0]>largest : #only pick x coordinates
                     largest=row[0]
-                i+=1
             return int(largest)
         case "y":
             for row in table:
-                if row[2]>largest and i%3==0 :
+                if row[2]>largest: #only pick y coordinates
                     largest=row[2]
-                i+=1
             return int(largest)
 
 def printContent(url)->None:
@@ -60,18 +57,21 @@ def printContent(url)->None:
     xMax = biggestNum2DList(table, 'x')
     yMax = biggestNum2DList(table, "y")
     j,i=0,0
-    while any(str(yMax) in row for row in table):
+    while j <= yMax:
         
         while True:
             for row in table:
-                if row[0]==i:
+                if int(row[0])==i and int(row[2])==j:
                     print(row[1],end="")
-                    i+=1
+                    if i==0: # there is no (1,0)
+                        j+=1
+                        i+=1
                 elif i>=xMax:
                     i=0
                     print("\n")
                     j+=1
                     break
+        
         
         
 
