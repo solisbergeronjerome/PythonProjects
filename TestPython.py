@@ -6,6 +6,10 @@ URL= "https://docs.google.com/document/d/e/2PACX-1vTMOmshQe8YvaRXi6gEPKKlsC6UpFJ
 
 
 def extractHtmlContent(htmlFile)-> str:
+    """
+    Extracts  from the Html file the contents from the table. 
+    Returns a string of every caracter and digit in the table
+    """
     soup = BeautifulSoup(htmlFile.text, "html.parser")
     tableContent = soup.find("table").get_text(separator="\n", strip=True)
     tableElements=tableContent.replace("\n","")
@@ -18,6 +22,11 @@ def extractHtmlContent(htmlFile)-> str:
     return elements
 
 def decodeHtmlDoc(url)->str:
+    """
+    Pulls the html file from a url. Then creates a 2D matrix 
+    out of the string respresenting table contents.
+    Return a 2D matrix, each sub list represents a point in the matrix.
+    """
     response = requests.get(url)
     tableContent= extractHtmlContent(response)
     content=[]
@@ -39,6 +48,10 @@ def decodeHtmlDoc(url)->str:
     return content
     
 def biggestNum2DList(table, coord="x")->int:
+    """
+    Finds the maximum for x or y coordinate from a 2D Matrix.
+    Returns the maxmimum as an integer
+    """
     largest=table[0][0]
     match coord:
         case "x":
@@ -52,30 +65,55 @@ def biggestNum2DList(table, coord="x")->int:
                     largest=row[2]
             return int(largest)
 
-def printContent(url)->None:
-    table=decodeHtmlDoc(url)
-    xMax = biggestNum2DList(table, 'x')
-    yMax = biggestNum2DList(table, "y")
-    j,i=0,0
-    while j <= yMax:
+def getPrintMatrix(matrix)->list[str]:
+    """
+    Creates a list of caracters to print in the right order.
+    Fills gaps from the missing 2D matrix points.
+    Returns a list of caracters.
+    """
+    xMax=biggestNum2DList(matrix,"x")
+    yMax=biggestNum2DList(matrix,"y")
+    printMatrix=[]
+    pixel=0
+    while pixel<=xMax*yMax:
+        for j in range(yMax,0,-1):
+            y=yMax-round(int(pixel/xMax))
+            for i in range(0,xMax+1):
+                x=pixel%(xMax+1)
+                index=findIndex2D(matrix,str(x),str(y))
+                if index==-1:
+                    printMatrix.append(" ")
+                else:
+                    printMatrix.append(matrix[index][1])
+                pixel+=1
+            printMatrix.append("\n")
+
+            
+    return printMatrix
+
+def findIndex2D(data, search1, search2):
+    """
+    Finds the index of the coordinate x (search1) and y (search2)
+    returns the index if coordinates are found in the matrix
+    returns -1 if coordinates not found
+    """
+    for i, e in enumerate(data):
+        f=e
+        d=i
+
+        if (search1==e[0] and search2==e[2]):
+            return i
         
-        while True:
-            for row in table:
-                if int(row[0])==i and int(row[2])==j:
-                    print(row[1],end="")
-                    if i==0: # there is no (1,0)
-                        j+=1
-                        i+=1
-                elif i>=xMax:
-                    i=0
-                    print("\n")
-                    j+=1
-                    break
-        
-        
+    return -1
+            
+def decodePrint(url):
+    printMatrix=getPrintMatrix(decodeHtmlDoc(url))
+    for character in printMatrix:
+        print(character,end="")
+
         
 
-printContent(URL)
+decodePrint(URL)
 
 
 
