@@ -11,26 +11,15 @@ def extractHtmlContent(htmlFile)-> list[str]:
     Returns a 2D matrix containing the table contents.
     """
     soup = BeautifulSoup(htmlFile.text, "html.parser")
-    tableContent = soup.find("table").get_text(separator="\n", strip=True)
-    elements=""
-    matrix=[]
-    row=[]
-    lastChar=""
-    i=0
-    for char in tableContent:
-        if char =="█" or char =="▀" or char=="░" or char.isdigit():
-            elements+=char
-        elif char=="\n" and (lastChar =="█" or char =="▀" or lastChar=="░" or lastChar.isdigit()):
-            i+=1
-            row.append(elements)
-            elements=""
-        else:
-            continue
-        if i>=3:
-            matrix.append(row)
-            row=[]
-            i=0
-        lastChar=char
+
+    matrix = []
+
+    for tr in soup.find_all("tr"):
+        cells = [td.get_text(strip=True) for td in tr.find_all("td")]
+
+        if len(cells) == 3 and cells[0].isdigit() and cells[2].isdigit():
+            matrix.append(cells)
+
     return matrix
 
 
@@ -40,18 +29,18 @@ def biggestNum2DList(table, coord="x")->int:
     Finds the maximum for x or y coordinate from a 2D Matrix.
     Returns the maxmimum as an integer
     """
-    largest=table[0][0]
+    largest=0
     match coord:
         case "x":
             for row in table:
-                if row[0]>largest : #only pick x coordinates
-                    largest=row[0]
-            return int(largest)
+                if int(row[0])>largest : #only pick x coordinates
+                    largest=int(row[0])
+            return largest
         case "y":
             for row in table:
-                if row[2]>largest: #only pick y coordinates
-                    largest=row[2]
-            return int(largest)
+                if int(row[2])>largest: #only pick y coordinates
+                    largest=int(row[2])
+            return largest
 
 def getPrintMatrix(matrix)->list[str]:
     """
@@ -62,21 +51,18 @@ def getPrintMatrix(matrix)->list[str]:
     xMax=biggestNum2DList(matrix,"x")
     yMax=biggestNum2DList(matrix,"y")
     printMatrix=[]
-    pixel=0
-    while pixel<=xMax*yMax:
-        for j in range(yMax,0,-1):
-            y=yMax-round(int(pixel/xMax))
-            for i in range(0,xMax+1):
-                x=pixel%(xMax+1)
-                index=findIndex2D(matrix,str(x),str(y))
-                if index==-1:
-                    printMatrix.append(" ")
-                else:
-                    printMatrix.append(matrix[index][1])
-                pixel+=1
-            printMatrix.append("\n")
 
-            
+    for y in range(yMax, -1, -1):
+        for x in range(0, xMax + 1):
+            index = findIndex2D(matrix, str(x), str(y))
+
+            if index == -1:
+                printMatrix.append(" ")
+            else:
+                printMatrix.append(matrix[index][1])
+
+        printMatrix.append("\n")
+
     return printMatrix
 
 def findIndex2D(data, search1, search2):
@@ -99,8 +85,8 @@ def decodePrint(url):
     response = requests.get(url)
     tableContent= extractHtmlContent(response)
     printMatrix=getPrintMatrix(tableContent)
-    for character in printMatrix:
-        print(character,end="")
+    for row in printMatrix:
+        print("".join(row), end="")
 
         
 
