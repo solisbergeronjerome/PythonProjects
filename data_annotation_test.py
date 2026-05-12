@@ -2,50 +2,38 @@
 import requests
 from bs4 import BeautifulSoup
 
-URL= "https://docs.google.com/document/d/e/2PACX-1vTMOmshQe8YvaRXi6gEPKKlsC6UpFJSMAk4mQjLm_u1gmHdVVTaeh7nBNFBRlui0sTZ-snGwZM4DBCT/pub"
+URL= "https://docs.google.com/document/d/e/2PACX-1vSvM5gDlNvt7npYHhp_XfsJvuntUhq184By5xO_pA4b_gCWeXb6dM6ZxwN8rE6S4ghUsCj2VKR21oEP/pub"
 
 
-def extractHtmlContent(htmlFile)-> str:
+def extractHtmlContent(htmlFile)-> list[str]:
     """
     Extracts  from the Html file the contents from the table. 
-    Returns a string of every caracter and digit in the table
+    Returns a 2D matrix containing the table contents.
     """
     soup = BeautifulSoup(htmlFile.text, "html.parser")
     tableContent = soup.find("table").get_text(separator="\n", strip=True)
-    tableElements=tableContent.replace("\n","")
     elements=""
-    for char in tableElements:
-        if char =="█" or char =="▀" or char.isdigit():
+    matrix=[]
+    row=[]
+    lastChar=""
+    i=0
+    for char in tableContent:
+        if char =="█" or char =="▀" or char=="░" or char.isdigit():
             elements+=char
+        elif char=="\n" and (lastChar =="█" or char =="▀" or lastChar=="░" or lastChar.isdigit()):
+            i+=1
+            row.append(elements)
+            elements=""
         else:
             continue
-    return elements
+        if i>=3:
+            matrix.append(row)
+            row=[]
+            i=0
+        lastChar=char
+    return matrix
 
-def decodeHtmlDoc(url)->str:
-    """
-    Pulls the html file from a url. Then creates a 2D matrix 
-    out of the string respresenting table contents.
-    Return a 2D matrix, each sub list represents a point in the matrix.
-    """
-    response = requests.get(url)
-    tableContent= extractHtmlContent(response)
-    content=[]
-    pixel=[]
-    i=0
-    j=0
-    for char in tableContent:
-        if i <3:
-            i+=1
-        else:
-            i=1
-            content.append(pixel)
-            pixel=[]
-        if j+1==len(tableContent):
-            content.append(pixel)
-        pixel.append(char)
-        j+=1
 
-    return content
     
 def biggestNum2DList(table, coord="x")->int:
     """
@@ -98,16 +86,19 @@ def findIndex2D(data, search1, search2):
     returns -1 if coordinates not found
     """
     for i, e in enumerate(data):
-        f=e
-        d=i
-
         if (search1==e[0] and search2==e[2]):
             return i
-        
     return -1
             
 def decodePrint(url):
-    printMatrix=getPrintMatrix(decodeHtmlDoc(url))
+    """
+    Takes in a url to a google doc containing a table and decodes the contents then prints it
+    in the terminal.
+    Returns nothing
+    """
+    response = requests.get(url)
+    tableContent= extractHtmlContent(response)
+    printMatrix=getPrintMatrix(tableContent)
     for character in printMatrix:
         print(character,end="")
 
